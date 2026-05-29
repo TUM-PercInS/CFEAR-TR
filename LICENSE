@@ -1,0 +1,9 @@
+Unless described otherwise, the code is licensed using the following license:
+
+Creative Commons Attribution-NonCommercial 4.0 International License
+
+The full text of the license can be found at:
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Some included third-party sources are licensed under the MIT License:
+cfear_radarodometry/include/cfear_radar_odometry/voxel_hash_map.h, cfear_radarodometry/src/cfear_radarodometry/other/voxel_hash_map.cpp, radar_kitti_benchmark/*, and cmake/CompilerOptions.cmake.

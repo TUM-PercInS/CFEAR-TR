@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>kitti-odom-eval</name>
+  <version>0.0.0</version>
+  <description>The kitti-odom-eval package</description>
+
+  <maintainer email="daniel@todo.todo">daniel</maintainer>
+
+  <license>TODO</license>
+
+  <buildtool_depend>ament_cmake_ros</buildtool_depend>
+
+
+  <!-- The export tag contains other, unspecified, tags -->
+  <export>
+    <!-- Other tools can request additional information be placed here -->
+    <build_type>ament_cmake</build_type>
+
+  </export>
+</package>

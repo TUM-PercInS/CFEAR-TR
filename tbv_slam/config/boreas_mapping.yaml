@@ -1,0 +1,57 @@
+/odometry_fuser:
+  ros__parameters:
+    input_points_topic: "/Navtech/Filtered"
+    scan_registered_latest_topic: "radar_registered"
+    scan_registered_keyframe_topic: "radar_registered_keyframe"
+    odom_latest_topic: "radar_odom"
+    odom_keyframe_topic: "radar_odom_keyframe"
+    odometry_link_id: "world"
+    visualize: true
+    use_raw_pointcloud: false
+    submap_scan_size: 10
+    localization_window_size: 0
+    res: 3.0
+    downsample_factor: 1.0
+    registered_min_keyframe_dist: 1.5
+    min_keyframe_rot_deg: 5.0
+    use_keyframe: true
+    use_guess: true
+    radar_ccw: true
+    disable_registration: false
+    soft_constraint: false
+    compensate: true
+    store_graph: true
+    cost_type: "P2D"
+    
+    loss_type: "Cauchy"
+    loss_limit: 0.1
+    covar_scale: 1.0
+    regularization: 1.0
+    weight_intensity: true
+    weight_option: 4
+    publish_tf: true
+
+/radar_driver:
+  ros__parameters:
+    range_res: 0.0438
+    z_min: 60.0
+    min_distance: 2.5
+    max_distance: 130.0
+    kstrongest: 40
+    topic_filtered: "/Navtech/Filtered"
+    radar_frameid: "radar_link"
+
+/tbv_slam:
+  ros__parameters:
+    n_candidates: 3
+    augment_sc: true
+    speedup: true
+    all_candidates: false
+    model_threshold: 0.9
+    model_features: ["odom-bounds", "sc-sim", "alignment_quality"]
+    model_training_file_load: "tbv_model_8.txt"
+    load_trained_classifier: true
+
+/**:
+  ros__parameters:
+    dataset: "boreas"
