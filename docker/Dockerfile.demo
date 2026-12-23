@@ -1,0 +1,83 @@
+#### Headless, CPU-only demo image for CFEAR-TR (radar teach and repeat, ROS 2 Jazzy).
+####
+#### Same content as tbv_slam/docker/Dockerfile, plus the built workspace and the scripts of docker/demo. The Python
+#### packages are pinned to the versions of the authors' image maxhilger/cfear_tr_docker (May 2026): without pins, the first
+#### pip3 install of the original Dockerfile now asks for NumPy 2 and stops with "Cannot uninstall numpy 1.26.4".
+#### (Adding "numpy<2" to that line is enough to build it again, checked in December 2026.)
+####
+#### Build (from the repository root; add --network=host if DNS fails inside the build):
+####   docker build -f docker/Dockerfile.demo -t cfear_tr:demo .
+####
+#### Data (3.0 GB, public, no account; Python standard library only):
+####   python3 docker/demo/fetch_boreas.py <data>/boreas
+####
+#### Demo: teach pass on boreas-2020-11-26-13-58, repeat pass on boreas-2020-12-01-13-26, evaluation with pyboreas.
+#### Prints "[demo] RESULT: PASS|FAIL":
+####   docker run --rm -v <data>/boreas:/rosbags/boreas:ro cfear_tr:demo
+#### Options (see docker/demo/run_demo.sh): -e DEMO_ODOM=1 (also odometry on the repeat sequence), -e TEST_SEQ=<sequence>,
+####   -e OUT_DIR=/out -v <folder writable by uid 1000>:/out (keep logs, estimates and error files)
+FROM ros:jazzy-perception
+
+SHELL ["/bin/bash", "-c"]
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ccache \
+        libboost-all-dev \
+        libceres-dev \
+        libdw-dev \
+        libfmt-dev \
+        libspdlog-dev \
+        libzip-dev \
+        ninja-build \
+        psmisc \
+        python3-pip \
+        python3-pybind11 \
+        robin-map-dev \
+        ros-jazzy-rmw-cyclonedds-cpp \
+        ros-jazzy-rviz2 && \
+    rm -rf /var/lib/apt/lists/*
+
+# evo, seaborn etc. are used by the KITTI evaluation, scikit-learn by the loop verification (called from C++)
+RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+        evo==1.36.5 \
+        matplotlib==3.10.9 \
+        numexpr==2.14.1 \
+        numpy==2.4.6 \
+        opencv-python==4.13.0.92 \
+        pandas==3.0.3 \
+        pillow==12.2.0 \
+        rosbag-merge==0.1.6 \
+        rosbags==0.11.2 \
+        scikit-learn==1.8.0 \
+        scipy==1.17.1 \
+        seaborn==0.13.2 \
+        tabulate==0.10.0 \
+        tqdm==4.67.3
+
+# Evaluation tools of the Boreas benchmark, at the commit of the original Dockerfile
+RUN git clone https://github.com/utiasASRL/pyboreas.git /pyboreas && \
+    git -C /pyboreas checkout f6865aa && \
+    pip3 install --no-cache-dir --break-system-packages \
+        asrl-pylgmath==1.0.3 asrl-pysteam==1.1.0 -e /pyboreas
+
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp MPLBACKEND=Agg
+
+COPY cmake /colcon_ws/src/CFEAR-TR/cmake
+COPY cfear_radarodometry /colcon_ws/src/CFEAR-TR/cfear_radarodometry
+COPY coral_alignment_quality /colcon_ws/src/CFEAR-TR/coral_alignment_quality
+COPY place_recognition_radar /colcon_ws/src/CFEAR-TR/place_recognition_radar
+COPY radar_kitti_benchmark /colcon_ws/src/CFEAR-TR/radar_kitti_benchmark
+COPY tbv_slam /colcon_ws/src/CFEAR-TR/tbv_slam
+WORKDIR /colcon_ws
+ARG BUILD_JOBS=2
+RUN source /opt/ros/jazzy/setup.bash && \
+    CMAKE_BUILD_PARALLEL_LEVEL=${BUILD_JOBS} colcon build --parallel-workers 1 --symlink-install \
+        --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_STANDARD=17 -GNinja
+
+# The scripts read /rosbags/boreas and write /rosbags/TBV_Eval and /rosbags/boreas_results
+RUN userdel -r ubuntu 2>/dev/null; useradd -m -u 1000 demo && \
+    mkdir -p /rosbags/boreas && chown -R demo:demo /rosbags
+COPY docker/demo /colcon_ws/src/CFEAR-TR/docker/demo
+USER demo
+CMD ["bash", "/colcon_ws/src/CFEAR-TR/docker/demo/run_demo.sh"]
